@@ -1,7 +1,7 @@
 [project]
 name = "hack-app"
 version = "0.1.0"
-description = "シンプルな画像ビューア＆EXIF情報表示アプリ"
+description = "Peeker - アクセス情報＆画像メタデータ表示アプリ"
 readme = "README.md"
 requires-python = ">=3.13"
 dependencies = [

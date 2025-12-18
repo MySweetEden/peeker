@@ -1,5 +1,5 @@
 """
-画像ビューア＆EXIF情報表示アプリ
+Peeker - アクセス情報＆画像メタデータ表示アプリ
 FastAPI + htmx + Tailwind CSS
 """
 
@@ -23,7 +23,7 @@ try:
 except ImportError:
     pass
 
-app = FastAPI(title="Image EXIF Viewer")
+app = FastAPI(title="Peeker")
 templates = Jinja2Templates(directory="templates")
 
 
@@ -56,7 +56,7 @@ def get_exif_data(image: Image.Image) -> dict[str, Any]:
         if exif_ifd:
             for tag_id, value in exif_ifd.items():
                 tag_name = TAGS.get(tag_id, tag_id)
-                if tag_name != "MakerNote":  # MakerNoteは巨大なのでスキップ
+                if tag_name != "MakerNote":
                     exif_data[tag_name] = format_exif_value(value)
     except Exception:
         pass
@@ -89,21 +89,18 @@ def extract_gps_coordinates(image: Image.Image) -> dict[str, float] | None:
         if not gps_ifd:
             return None
         
-        # GPS座標を取得
-        lat = gps_ifd.get(2)  # GPSLatitude
-        lat_ref = gps_ifd.get(1)  # GPSLatitudeRef (N/S)
-        lon = gps_ifd.get(4)  # GPSLongitude
-        lon_ref = gps_ifd.get(3)  # GPSLongitudeRef (E/W)
+        lat = gps_ifd.get(2)
+        lat_ref = gps_ifd.get(1)
+        lon = gps_ifd.get(4)
+        lon_ref = gps_ifd.get(3)
         
         if not all([lat, lat_ref, lon, lon_ref]):
             return None
         
-        # 度分秒から10進数に変換
         def dms_to_decimal(dms: tuple) -> float:
             if len(dms) != 3:
                 return float('nan')
             d, m, s = dms
-            # IFDRationalの場合
             if hasattr(d, 'numerator'):
                 d = float(d)
             if hasattr(m, 'numerator'):
@@ -115,15 +112,12 @@ def extract_gps_coordinates(image: Image.Image) -> dict[str, float] | None:
         latitude = dms_to_decimal(lat)
         longitude = dms_to_decimal(lon)
         
-        # NaN チェック
         if math.isnan(latitude) or math.isnan(longitude):
             return None
         
-        # 0,0 の場合も無効とみなす
         if latitude == 0 and longitude == 0:
             return None
         
-        # 南緯・西経の場合はマイナス
         if lat_ref == 'S':
             latitude = -latitude
         if lon_ref == 'W':
@@ -142,7 +136,6 @@ def format_exif_value(value: Any) -> str:
         except Exception:
             return f"<bytes: {len(value)} bytes>"
     elif isinstance(value, tuple):
-        # IFDRational などのタプル
         if len(value) == 2 and all(isinstance(v, (int, float)) for v in value):
             if value[1] != 0:
                 return f"{value[0] / value[1]:.6g}"
@@ -153,12 +146,10 @@ def format_exif_value(value: Any) -> str:
 
 async def get_geo_location(ip_address: str) -> dict[str, str] | None:
     """IPアドレスから位置情報を取得"""
-    # プライベートIPアドレスの場合はスキップ
     if ip_address.startswith(('192.168.', '10.', '172.16.', '172.17.', '172.18.', 
                                '172.19.', '172.20.', '172.21.', '172.22.', '172.23.',
                                '172.24.', '172.25.', '172.26.', '172.27.', '172.28.',
                                '172.29.', '172.30.', '172.31.', '127.', 'localhost')):
-        # プライベートIPの場合は、サーバーのグローバルIPを取得
         try:
             async with httpx.AsyncClient(timeout=5.0) as client:
                 response = await client.get("http://ip-api.com/json/?lang=ja&fields=status,country,regionName,city,lat,lon,query")
@@ -178,7 +169,6 @@ async def get_geo_location(ip_address: str) -> dict[str, str] | None:
             pass
         return None
     
-    # グローバルIPの場合
     try:
         async with httpx.AsyncClient(timeout=5.0) as client:
             response = await client.get(f"http://ip-api.com/json/{ip_address}?lang=ja&fields=status,country,regionName,city,lat,lon")
@@ -205,7 +195,6 @@ async def get_request_info(request: Request) -> dict[str, Any]:
     headers = dict(request.headers)
     client_ip = request.client.host if request.client else "Unknown"
     
-    # 位置情報を取得
     geo_info = await get_geo_location(client_ip)
     
     info = {
@@ -219,7 +208,6 @@ async def get_request_info(request: Request) -> dict[str, Any]:
         "timestamp": datetime.now().strftime("%Y-%m-%d %H:%M:%S"),
     }
     
-    # 位置情報があれば追加
     if geo_info:
         info["geo_location"] = f"{geo_info['country']} / {geo_info['region']} / {geo_info['city']}"
         info["geo_note"] = geo_info.get("note", "")
@@ -240,11 +228,8 @@ async def index(request: Request):
 @app.post("/upload", response_class=HTMLResponse)
 async def upload_image(request: Request, file: UploadFile = File(...)):
     """画像アップロード処理"""
-    
-    # ファイル読み込み
     contents = await file.read()
     
-    # 画像を開く
     try:
         image = Image.open(io.BytesIO(contents))
     except Exception as e:
@@ -253,13 +238,9 @@ async def upload_image(request: Request, file: UploadFile = File(...)):
             {"request": request, "error": f"画像を開けませんでした: {str(e)}"}
         )
     
-    # EXIF情報取得
     exif_data = get_exif_data(image)
-    
-    # GPS座標を抽出
     gps_coords = extract_gps_coordinates(image)
     
-    # 基本情報
     image_info = {
         "filename": file.filename,
         "content_type": file.content_type,
@@ -269,8 +250,6 @@ async def upload_image(request: Request, file: UploadFile = File(...)):
         "mode": image.mode,
     }
     
-    # 画像をBase64エンコード（プレビュー用）
-    # RGB/RGBAに変換してJPEG出力
     if image.mode in ("RGBA", "P"):
         image = image.convert("RGB")
     
