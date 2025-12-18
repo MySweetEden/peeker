@@ -16,62 +16,77 @@
 </div>
 
 <!-- 画像情報 -->
-<div class="glass rounded-2xl p-6 mb-6">
-    <h3 class="font-medium mb-4 flex items-center gap-2">
-        <svg class="w-5 h-5 text-amber" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" />
-        </svg>
-        基本情報
-    </h3>
-    <div class="grid grid-cols-2 md:grid-cols-3 gap-4">
-        {% for key, value in image_info.items() %}
-        <div class="bg-white/5 rounded-xl p-4">
-            <div class="text-xs text-teal uppercase tracking-wider mb-1">{{ key }}</div>
-            <div class="text-white/90 font-medium break-all">{{ value }}</div>
+<details class="glass rounded-2xl mb-6">
+    <summary class="p-6 flex items-center justify-between">
+        <div class="flex items-center gap-2">
+            <svg class="w-5 h-5 text-amber" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" />
+            </svg>
+            <h3 class="font-medium">基本情報</h3>
+            <span class="text-xs text-white/50">({{ image_info|length }}項目)</span>
         </div>
-        {% endfor %}
+        <svg class="chevron w-5 h-5 text-white/50" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7" />
+        </svg>
+    </summary>
+    <div class="accordion-content px-6 pb-6">
+        <div class="grid grid-cols-2 md:grid-cols-3 gap-4 border-t border-white/10 pt-4">
+            {% for key, value in image_info.items() %}
+            <div class="bg-white/5 rounded-xl p-4">
+                <div class="text-xs text-teal uppercase tracking-wider mb-1">{{ key }}</div>
+                <div class="text-white/90 font-medium break-all">{{ value }}</div>
+            </div>
+            {% endfor %}
+        </div>
     </div>
-</div>
+</details>
 
 <!-- EXIF情報 -->
-<div class="glass rounded-2xl p-6">
-    <h3 class="font-medium mb-4 flex items-center gap-2">
-        <svg class="w-5 h-5 text-teal" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10 20l4-16m4 4l4 4-4 4M6 16l-4-4 4-4" />
-        </svg>
-        EXIF情報
-        {% if exif_data %}
-        <span class="text-xs text-white/50 font-normal">({{ exif_data|length }}項目)</span>
-        {% endif %}
-    </h3>
-    
-    {% if exif_data %}
-    <div class="space-y-2 max-h-[50vh] overflow-y-auto pr-2">
-        {% for key, value in exif_data.items() %}
-        <div class="flex flex-col sm:flex-row sm:items-start gap-1 sm:gap-4 py-3 border-b border-white/10 last:border-0">
-            <span class="text-coral font-medium text-sm min-w-[180px] shrink-0">{{ key }}</span>
-            {% if value is mapping %}
-            <div class="text-white/70 text-sm space-y-1">
-                {% for gps_key, gps_value in value.items() %}
-                <div class="flex gap-2">
-                    <span class="text-amber/80">{{ gps_key }}:</span>
-                    <span class="break-all">{{ gps_value }}</span>
-                </div>
-                {% endfor %}
-            </div>
+<details class="glass rounded-2xl">
+    <summary class="p-6 flex items-center justify-between">
+        <div class="flex items-center gap-2">
+            <svg class="w-5 h-5 text-teal" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10 20l4-16m4 4l4 4-4 4M6 16l-4-4 4-4" />
+            </svg>
+            <h3 class="font-medium">EXIF情報</h3>
+            {% if exif_data %}
+            <span class="text-xs text-white/50">({{ exif_data|length }}項目)</span>
             {% else %}
-            <span class="text-white/70 text-sm break-all">{{ value }}</span>
+            <span class="text-xs text-white/50">(なし)</span>
             {% endif %}
         </div>
-        {% endfor %}
-    </div>
-    {% else %}
-    <div class="text-center py-8">
-        <svg class="w-12 h-12 mx-auto text-white/20 mb-3" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M9.172 16.172a4 4 0 015.656 0M9 10h.01M15 10h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
+        <svg class="chevron w-5 h-5 text-white/50" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7" />
         </svg>
-        <p class="text-white/50 text-sm">この画像にはEXIF情報が含まれていません</p>
+    </summary>
+    <div class="accordion-content px-6 pb-6">
+        {% if exif_data %}
+        <div class="space-y-2 max-h-[50vh] overflow-y-auto pr-2 border-t border-white/10 pt-4">
+            {% for key, value in exif_data.items() %}
+            <div class="flex flex-col sm:flex-row sm:items-start gap-1 sm:gap-4 py-3 border-b border-white/10 last:border-0">
+                <span class="text-coral font-medium text-sm min-w-[180px] shrink-0">{{ key }}</span>
+                {% if value is mapping %}
+                <div class="text-white/70 text-sm space-y-1">
+                    {% for gps_key, gps_value in value.items() %}
+                    <div class="flex gap-2">
+                        <span class="text-amber/80">{{ gps_key }}:</span>
+                        <span class="break-all">{{ gps_value }}</span>
+                    </div>
+                    {% endfor %}
+                </div>
+                {% else %}
+                <span class="text-white/70 text-sm break-all">{{ value }}</span>
+                {% endif %}
+            </div>
+            {% endfor %}
+        </div>
+        {% else %}
+        <div class="text-center py-8 border-t border-white/10">
+            <svg class="w-12 h-12 mx-auto text-white/20 mb-3" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M9.172 16.172a4 4 0 015.656 0M9 10h.01M15 10h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
+            </svg>
+            <p class="text-white/50 text-sm">この画像にはEXIF情報が含まれていません</p>
+        </div>
+        {% endif %}
     </div>
-    {% endif %}
-</div>
-
+</details>
