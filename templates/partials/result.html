@@ -62,7 +62,7 @@
     const lon = {{ gps_coords.longitude }};
     
     // 地図を初期化
-    const map = L.map('map').setView([lat, lon], 15);
+    const map = L.map('map');
     
     // OpenStreetMapタイル
     L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
@@ -71,7 +71,28 @@
     
     // マーカーを追加
     const marker = L.marker([lat, lon]).addTo(map);
-    marker.bindPopup('<b>撮影位置</b><br>緯度: ' + lat.toFixed(6) + '<br>経度: ' + lon.toFixed(6)).openPopup();
+    marker.bindPopup('<b>撮影位置</b><br>緯度: ' + lat.toFixed(6) + '<br>経度: ' + lon.toFixed(6));
+    
+    // サイズ再計算と中心設定（アコーディオン内での表示問題を修正）
+    function refreshMap() {
+        map.invalidateSize();
+        map.setView([lat, lon], 15);
+        marker.openPopup();
+    }
+    
+    // 初期表示時（複数回試行）
+    setTimeout(refreshMap, 50);
+    setTimeout(refreshMap, 200);
+    
+    // アコーディオン開閉時にもサイズ再計算
+    const details = document.querySelector('details:has(#map)');
+    if (details) {
+        details.addEventListener('toggle', () => {
+            if (details.open) {
+                setTimeout(refreshMap, 100);
+            }
+        });
+    }
 })();
 </script>
 {% endif %}
