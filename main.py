@@ -29,25 +29,92 @@ def get_exif_data(image: Image.Image) -> dict[str, Any]:
     """画像からEXIF情報を抽出"""
     exif_data: dict[str, Any] = {}
     
+    # デバッグ: 利用可能なメソッドを確認
+    print("=" * 50)
+    print(f"[DEBUG] Image format: {image.format}")
+    print(f"[DEBUG] Image mode: {image.mode}")
+    
     try:
-        exif = image._getexif()
-        if exif is None:
-            return exif_data
+        exif = image.getexif()
+        print(f"[DEBUG] getexif() len: {len(exif) if exif else 0}")
+    except Exception as e:
+        print(f"[DEBUG] getexif() error: {e}")
+        exif = None
+    
+    if exif is None or len(exif) == 0:
+        print("[DEBUG] No EXIF data found")
+        print("=" * 50)
+        return exif_data
+    
+    # 基本的なEXIFタグを処理
+    for tag_id, value in exif.items():
+        tag_name = TAGS.get(tag_id, tag_id)
         
-        for tag_id, value in exif.items():
-            tag_name = TAGS.get(tag_id, tag_id)
-            
-            # GPSInfo は特別処理
-            if tag_name == "GPSInfo":
-                gps_data = {}
-                for gps_tag_id, gps_value in value.items():
-                    gps_tag_name = GPSTAGS.get(gps_tag_id, gps_tag_id)
-                    gps_data[gps_tag_name] = format_exif_value(gps_value)
-                exif_data[tag_name] = gps_data
-            else:
-                exif_data[tag_name] = format_exif_value(value)
-    except Exception:
-        pass
+        # GPSInfo, ExifOffset などのIFDポインタはスキップ（後で処理）
+        if tag_name in ("GPSInfo", "ExifOffset", "MakerNote"):
+            print(f"[DEBUG] Skipping IFD pointer: {tag_name} = {value}")
+            continue
+        
+        print(f"[DEBUG] Tag: {tag_id} -> {tag_name}, value type: {type(value)}")
+        exif_data[tag_name] = format_exif_value(value)
+    
+    # ExifIFD (詳細なカメラ情報) を取得
+    IFD_EXIF = 0x8769
+    try:
+        exif_ifd = exif.get_ifd(IFD_EXIF)
+        if exif_ifd:
+            print(f"[DEBUG] ExifIFD found: {len(exif_ifd)} tags")
+            for tag_id, value in exif_ifd.items():
+                tag_name = TAGS.get(tag_id, tag_id)
+                if tag_name != "MakerNote":  # MakerNoteは巨大なのでスキップ
+                    exif_data[tag_name] = format_exif_value(value)
+                    print(f"[DEBUG]   ExifIFD: {tag_name} = {format_exif_value(value)[:50]}...")
+    except Exception as e:
+        print(f"[DEBUG] ExifIFD error: {e}")
+    
+    # GPSInfo IFD を取得
+    IFD_GPS = 0x8825
+    try:
+        gps_ifd = exif.get_ifd(IFD_GPS)
+        if gps_ifd:
+            print(f"[DEBUG] GPS IFD found: {len(gps_ifd)} tags")
+            gps_data = {}
+            for gps_tag_id, gps_value in gps_ifd.items():
+                gps_tag_name = GPSTAGS.get(gps_tag_id, gps_tag_id)
+                gps_data[gps_tag_name] = format_exif_value(gps_value)
+                print(f"[DEBUG]   GPS: {gps_tag_name} = {gps_value}")
+            if gps_data:
+                exif_data["GPSInfo"] = gps_data
+    except Exception as e:
+        print(f"[DEBUG] GPS IFD error: {e}")
+    
+    # XMPデータを確認
+    if "xmp" in image.info:
+        xmp_data = image.info["xmp"]
+        print(f"[DEBUG] XMP data exists, len: {len(xmp_data)}")
+        # XMPはXMLなので、位置情報関連のキーワードを検索
+        if isinstance(xmp_data, bytes):
+            xmp_str = xmp_data.decode("utf-8", errors="ignore")
+        else:
+            xmp_str = str(xmp_data)
+        
+        # 位置情報関連のキーワード
+        keywords = ["GPSLatitude", "GPSLongitude", "Location", "gps", "latitude", "longitude", "exif:GPS"]
+        for kw in keywords:
+            if kw.lower() in xmp_str.lower():
+                # キーワード周辺を抽出
+                idx = xmp_str.lower().find(kw.lower())
+                snippet = xmp_str[max(0, idx-20):idx+100]
+                print(f"[DEBUG] XMP contains '{kw}': ...{snippet}...")
+        
+        # XMP全体を出力（長い場合は省略）
+        if len(xmp_str) < 3000:
+            print(f"[DEBUG] XMP full content:\n{xmp_str}")
+        else:
+            print(f"[DEBUG] XMP content (first 2000 chars):\n{xmp_str[:2000]}...")
+    
+    print(f"[DEBUG] Final exif_data keys: {list(exif_data.keys())}")
+    print("=" * 50)
     
     return exif_data
 
