@@ -132,6 +132,43 @@
             }
         }
     </style>
+    <script>
+        // 隠し機能: Ctrl+V / Cmd+V でクリップボードから画像を貼り付け
+        document.addEventListener('DOMContentLoaded', function() {
+            const fileInput = document.querySelector('input[type="file"]');
+            
+            document.addEventListener('paste', function(event) {
+                // input/textarea要素にフォーカスがある時はスキップ
+                if (event.target.tagName === 'INPUT' || event.target.tagName === 'TEXTAREA') {
+                    return;
+                }
+                
+                const items = event.clipboardData?.items;
+                if (!items) return;
+                
+                for (let i = 0; i < items.length; i++) {
+                    const item = items[i];
+                    
+                    // 画像データの場合のみ処理
+                    if (item.type.indexOf('image') !== -1) {
+                        event.preventDefault();
+                        
+                        const file = item.getAsFile();
+                        if (file && fileInput) {
+                            // DataTransferを使ってinput要素にファイルをセット
+                            const dataTransfer = new DataTransfer();
+                            dataTransfer.items.add(file);
+                            fileInput.files = dataTransfer.files;
+                            
+                            // フォームを送信
+                            fileInput.form.requestSubmit();
+                        }
+                        break;
+                    }
+                }
+            });
+        });
+    </script>
 </head>
 <body class="font-sans text-white">
     <!-- ヘッダー -->
